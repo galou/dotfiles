@@ -666,11 +666,14 @@ mkdir --parents /tmp/bnc-2.13.6 \
   && popd >/dev/null \
   && rm -rf /tmp/bnc
 
-## OAK Viewer from Luxonis
+## OAK Viewer and `oakctl` from Luxonis
 # https://docs.luxonis.com/software-v3/depthai/tools/oak-viewer/
-curl -L 'https://oak-viewer-releases.luxonis.com/data/3.8.2/debian_x86_64/viewer.deb' --output /tmp/oak-viewer.deb \
+curl -L 'https://oak-viewer-releases.luxonis.com/data/4.2.8/debian_x86_64/viewer.deb' --output /tmp/oak-viewer.deb \
   && sudo apt install /tmp/oak-viewer.deb \
   && rm -f /tmp/oak-viewer.deb
+# `oakctl`.
+bash -c "$(curl -fsSL https://oakctl-releases.luxonis.com/oakctl-installer.sh)"
+
 
 ## Open3D mesh viewer
 # https://www.open3d.org/
