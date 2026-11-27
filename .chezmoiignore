@@ -11,6 +11,7 @@
 .local/share/zsh/site-functions/pip3.rst
 etc/
 install-autofs.sh
+install-kdeconnect-restart.sh
 usr/
 CLAUDE.md
 README.rst

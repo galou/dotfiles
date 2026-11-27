@@ -1,0 +1,29 @@
+#!/bin/bash
+# Restart KDE Connect after a network comes up.
+# kdeconnectd 23.08 keeps a capped list of announced-but-unconnected identities;
+# after a network change it fills up and the daemon then ignores every device
+# ("Too many remembered identities"). A fresh daemon starts with an empty list.
+
+IFACE="$1"
+ACTION="$2"
+
+[ "$ACTION" = "up" ] || exit 0
+case "$IFACE" in
+    lo|tailscale*|docker*|veth*|br-*|virbr*|lxc*) exit 0 ;;
+esac
+
+sleep 2
+for uid in $(ps -C kdeconnectd -o uid= | sort -u); do
+    user=$(id -nu "$uid") || continue
+    logger -t kdeconnect-restart "network up on $IFACE, restarting kdeconnectd for $user"
+    pkill -u "$uid" -x kdeconnectd
+    for _ in $(seq 50); do
+        pgrep -u "$uid" -x kdeconnectd >/dev/null || break
+        sleep 0.1
+    done
+    # Start the daemon again through D-Bus activation, as the user.
+    runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        kdeconnect-cli -l >/dev/null 2>&1
+done
+
+exit 0
