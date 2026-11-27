@@ -1,0 +1,9 @@
+# Override of /usr/share/dbus-1/services/org.kde.kdeconnect.service.
+# kdeconnectd 23.08 picks the Qt platform from XDG_SESSION_TYPE, which is not set
+# in the D-Bus activation environment under sway, so it runs on X11 (Xwayland).
+# Clipboard text received from the phone then lands only in the X11 clipboard,
+# which sway does not forward to Wayland apps. Native Wayland uses wlr-data-control.
+# "wayland;xcb" falls back to X11 when no Wayland compositor is running.
+[D-BUS Service]
+Name=org.kde.kdeconnect
+Exec=/usr/bin/env QT_QPA_PLATFORM=wayland;xcb /usr/lib/x86_64-linux-gnu/libexec/kdeconnectd
