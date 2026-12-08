@@ -382,8 +382,8 @@ function colcon()
     init*)
 
       if [ ! -e "build/COLCON_IGNORE" ]; then # we are NOT at the workspace root
-        {{/* `nice command colcon build` doesn't work. */}}
-        command colcon build # this creates a new workspace
+        {{/* Kept for backward compatibility from when `colcon` was used instead of `python -m colcon`. */}}
+        nice -n 19 python -m colcon build # this creates a new workspace using python instead of `/usr/bin/python3` from shebang line in`/usr/bin/colcon`
       fi
 
       ;;
@@ -391,8 +391,8 @@ function colcon()
     build*|b*)
 
       if [ -e "build/COLCON_IGNORE" ]; then # we are at the workspace root
-        {{/* `nice command colcon "$@"` doesn't work. */}}
-        nice colcon "$@" # this creates a new workspace
+        {{/* Using `python` instead of `/usr/bin/python3` from shebang line in`/usr/bin/colcon` when calling `colcon` directly. */}}
+        nice -n 19 python -m colcon "$@" # this creates a new workspace
       else
         while [ ! -e "build/COLCON_IGNORE" ]; do
           cd ..
@@ -401,8 +401,8 @@ function colcon()
             echo "Cannot build, not in a workspace!"
             break
           elif [ -e "build/COLCON_IGNORE" ]; then
-            {{/* `nice command colcon "$@"` doesn't work. */}}
-            nice colcon "$@"
+            {{/* Using `python` instead of `/usr/bin/python3` from shebang line in`/usr/bin/colcon` when calling `colcon` directly. */}}
+            nice -n 19 python -m colcon "$@"
             break
           fi
         done
