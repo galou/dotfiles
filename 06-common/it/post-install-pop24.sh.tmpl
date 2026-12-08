@@ -758,6 +758,46 @@ sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply galou \
 sudo install -Dm644 $HOME/.local/share/chezmoi/usr/share/X11/xkb/symbols/us_cz /usr/share/X11/xkb/symbols/
 sudo install -Dm644 $HOME/.local/share/chezmoi/usr/share/X11/xkb/symbols/gael /usr/share/X11/xkb/symbols/
 
+# Hibernate
+# 1. Create the swap file. Priority 0 keeps zram (priority 1000) in use first.
+# On newer Pop!_OS versions, with newer `mkswap` versions:
+# sudo mkswap --file /swapfile --size 32G
+sudo fallocate -l 32G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon --priority 0 /swapfile
+echo '/swapfile none swap defaults,pri=0 0 0' | sudo tee -a /etc/fstab
+# 2. Find the file's offset on disk. The number you need is the first physical_offset value in the output, without the dots:
+N=$(sudo filefrag -v /swapfile | awk 'NR==4{print $4}' | tr -d .)
+# 3. Tell the kernel where to resume from. Replace N with the number from step 2 and ROOT_UUID with the UUID of your root partition.
+ROOT_UUID=$(findmnt -no UUID /)
+sudo kernelstub -a "resume=UUID=$ROOT_UUID resume_offset=$N"
+sudo update-initramfs -u -k all
+#. 4. Allow hibernate. Name the file with 10- so it sorts before Ubuntu's rule and wins:
+sudo tee /etc/polkit-1/rules.d/10-enable-hibernate.rules <<'EOF'
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.login1.hibernate" ||
+         action.id == "org.freedesktop.login1.handle-hibernate-key" ||
+         action.id == "org.freedesktop.login1.hibernate-multiple-sessions" ||
+         action.id == "org.freedesktop.upower.hibernate") &&
+        subject.active && subject.local) {
+        return polkit.Result.YES;
+    }
+});
+EOF
+# 5. Reboot. Then save your work and test with: `systemctl hibernate`
+# The laptop should switch off completely. When you power it on, your session should come back. If the screen or the NVIDIA GPU misbehaves after resume, send me journalctl -b -1 | tail -100.
+# 6. Make closing the lid suspend first and hibernate after 30 minutes.
+sudo mkdir -p /etc/systemd/sleep.conf.d /etc/systemd/logind.conf.d
+printf '[Sleep]\nHibernateDelaySec=30min\n' | sudo tee /etc/systemd/sleep.conf.d/hibernate.conf
+printf '[Login]\nHandleLidSwitch=suspend-then-hibernate\n' | sudo tee /etc/systemd/logind.conf.d/lid.conf
+# Reboot to apply this, because restarting logind would log you out. Choose a shorter delay if 30 minutes of s2idle drain is too much. With 0min the laptop hibernates almost immediately.
+
+# Deactivate short-press action on power button
+# The HUP signal makes logind reload its settings without logging you out.
+printf '[Login]\nHandlePowerKey=ignore\n' | sudo tee /etc/systemd/logind.conf.d/powerkey.conf
+sudo systemctl kill -s HUP systemd-logind
+
 ## Zsh.
 chsh --shell /usr/bin/zsh
 rg --generate=complete-zsh > ~/.local/share/zsh/site-functions
