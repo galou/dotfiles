@@ -116,9 +116,10 @@ input "10182:291:GXTP7936:00_27C6:0123" {
 # Monitors: Blanking after 120s, Suspend and Off after 600s.
 exec xset dpms 120 600 600
 
-# Make sure WAYLAND_DISPLAY and XDG_CURRENT_DESKTOP are imported into D-Bus.
+# Make sure WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and XDG_SESSION_TYPE are imported into D-Bus.
 # https://github.com/emersion/xdg-desktop-portal-wlr.
-exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
+# XDG_SESSION_TYPE lets D-Bus-activated apps (e.g. kdeconnectd) pick Wayland over X11.
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE
 
 # Start graphical-session.target so that dependent units actually get started.
 exec systemctl --user start graphical-session.target
