@@ -121,8 +121,10 @@ if [ "$XDG_SESSION_TYPE" = "wayland" ]; then
   export PYOPENGL_PLATFORM=glx
 fi
 
-# Enable X11 for docker.
-xhost +local:docker > /dev/null
+if [ -n "$DISPLAY" ]; then
+  # Enable X11 for docker.
+  xhost +local:docker > /dev/null
+fi
 
 {{- /*
 function jvim
